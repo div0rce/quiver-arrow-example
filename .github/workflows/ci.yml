@@ -11,9 +11,8 @@ permissions:
 jobs:
   build-and-run:
     runs-on: ubuntu-latest
-    env:
-      CC: gcc-13
-      CXX: g++-13
+    # Use the runner's default GCC: the Arrow apt packages are built with it, and an
+    # older g++ fails to link against them (missing newer libstdc++ ABI symbols).
     steps:
       - uses: actions/checkout@v4
 
@@ -30,7 +29,7 @@ jobs:
           sudo apt-get install -y -V libarrow-dev libarrow-compute-dev
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        run: g++ --version && cmake -B build -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build -j
