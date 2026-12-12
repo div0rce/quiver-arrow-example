@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-latest
+    # Use the runner's default GCC: the Arrow apt packages are built with it, and an
+    # older g++ fails to link against them (missing newer libstdc++ ABI symbols).
+    steps:
+      - uses: actions/checkout@v4
+
+      # Official Apache Arrow apt repository (https://arrow.apache.org/install/).
+      # libarrow-compute-dev carries the compute kernels, a separate library since Arrow 21.
+      - name: Install Apache Arrow C++
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y -V ca-certificates lsb-release wget
+          codename="$(lsb_release --codename --short)"
+          wget "https://packages.apache.org/artifactory/arrow/ubuntu/apache-arrow-apt-source-latest-${codename}.deb"
+          sudo apt-get install -y -V "./apache-arrow-apt-source-latest-${codename}.deb"
+          sudo apt-get update
+          sudo apt-get install -y -V libarrow-dev libarrow-compute-dev
+
+      - name: Configure
+        run: g++ --version && cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build -j
+
+      # Exits nonzero unless the Quiver result matches both the scalar recompute and arrow::compute.
+      - name: Run example
+        run: ./build/arrow_pipeline

@@ -1,6 +1,6 @@
 # quiver-arrow-example — Quiver beneath Apache Arrow, zero-copy.
 # Quiver arrives via FetchContent from the released tag (the real consumer path);
-# Arrow from the system package (brew install apache-arrow / apt install libarrow-dev).
+# Arrow from the system package (brew install apache-arrow / apt install libarrow-dev libarrow-compute-dev).
 cmake_minimum_required(VERSION 3.28)
 project(quiver_arrow_example LANGUAGES CXX)
 
@@ -13,7 +13,7 @@ endif()
 include(FetchContent)
 FetchContent_Declare(quiver
   GIT_REPOSITORY https://github.com/div0rce/quiver
-  GIT_TAG v0.7.0)
+  GIT_TAG v0.8.0)
 FetchContent_MakeAvailable(quiver)
 
 find_package(Arrow REQUIRED)
