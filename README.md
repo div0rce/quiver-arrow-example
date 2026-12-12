@@ -1,30 +1,34 @@
 # quiver-arrow-example
 
-[Quiver](https://github.com/div0rce/quiver) running beneath [Apache Arrow](https://arrow.apache.org/),
-zero-copy: Arrow owns the columnar data, Quiver runs the analytical kernels directly on Arrow's
-buffers.
+**A worked example of [Quiver](https://github.com/div0rce/quiver) SIMD kernels running directly on [Apache Arrow](https://arrow.apache.org/) buffers with zero copies.**
+
+This is the companion integration example for Quiver, a dependency-free C++23 library of columnar
+analytics kernels with runtime SIMD dispatch. The question it answers: does Quiver work beneath a
+real columnar format, or only inside its own test harness? Here Arrow owns the data and Quiver runs
+its kernels on Arrow's buffers through non-owning views.
 
 ```
-Arrow Int64Array values buffer ──(pointer, no copy)──► quiver::BatchView<int64_t>
-Arrow validity bitmap          ──(pointer, no copy)──► quiver::BitmapView
-        compare ► selection bitmap ► indices ► take ► reduce
+Arrow Int64Array values buffer --(pointer, no copy)--> quiver::BatchView<int64_t>
+Arrow validity bitmap          --(pointer, no copy)--> quiver::BitmapView
+        compare > selection bitmap > indices > take > reduce
 ```
 
-Arrow validity bitmaps are LSB-first with 1 = valid — exactly Quiver's convention — so the
-interop is a pointer handoff. No adapter layer, no copies, no allocation inside the kernels.
+## Highlights
 
-## What it does
+- **Zero-copy handoff.** Arrow validity bitmaps are LSB-first with 1 = valid, the same convention
+  Quiver uses, so the interop is a pointer handoff with no adapter layer and no copies.
+- **20 million rows, verified two ways.** An `arrow::Int64Array` (int64, 10% nulls) goes through a
+  compare, bitmap-to-indices, take, sum pipeline. The result is checked against an independent
+  scalar recompute and against the same pipeline in `arrow::compute` (`greater`, `filter`, `sum`)
+  before any timing prints.
+- **The real consumer path.** Quiver is pulled with CMake `FetchContent` from a released tag
+  (pinned to v0.7.0), the way a downstream project would use it.
+- **No "beats Arrow" claim.** One wall-clock run on one machine is printed as context only.
 
-20 million generated rows (int64, 10% nulls) in an `arrow::Int64Array`, then a
-compare → bitmap→indices → take → sum pipeline through Quiver's kernels, **verified two ways
-before any timing prints**: against an independent scalar recompute, and against the same
-pipeline in `arrow::compute` (`greater` → `filter` → `sum`).
+## Quick start
 
-## Build and run
-
-Needs CMake ≥ 3.28, a C++23 compiler, and Arrow (`brew install apache-arrow` /
-`apt install libarrow-dev`). Quiver arrives automatically via `FetchContent` from the
-released tag.
+Needs CMake 3.28 or newer, a C++23 compiler, and Arrow with its compute library
+(`brew install apache-arrow` / `apt install libarrow-dev`). Quiver is fetched automatically.
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -42,18 +46,32 @@ arrow::compute reference: 86.9 ms  (different semantics: allocates its outputs; 
 ```
 
 One machine, one run, wall-clock: indicative, not a ledger entry. Quiver's committed,
-CV-gated performance record lives in [the ledger](https://github.com/div0rce/quiver/tree/main/ledger).
+variance-gated performance record lives in
+[the ledger](https://github.com/div0rce/quiver/tree/main/ledger).
 
-## What this proves — and what it does not
+## Status
 
-**Proves:** Quiver operates beneath a real columnar representation, not only inside its own test
-harness. The views are non-owning; the caller (here, Arrow) owns every buffer; the kernels
-allocate nothing.
+Complete as a single-file example (`src/main.cpp`). It has no CI and has been run on one machine
+(Apple M2). It pins Quiver v0.7.0.
 
-**Does not prove:** that Quiver "beats Arrow." The `arrow::compute` timing is context — its
-kernels allocate their output arrays and carry different generality. No like-for-like claim is
-made, matching Quiver's own rule of never claiming unmeasured comparisons.
+## What this proves, and what it does not
+
+**Proves:** Quiver operates beneath a real columnar representation. The views are non-owning, the
+caller (here, Arrow) owns every buffer, and the kernels allocate nothing by design.
+
+**Does not prove:** that Quiver "beats Arrow." The `arrow::compute` timing is context. Its kernels
+allocate their output arrays and carry different generality. No like-for-like claim is made,
+matching Quiver's own rule of never claiming unmeasured comparisons.
+
+## Related
+
+- [Quiver](https://github.com/div0rce/quiver): the library itself
+- [Quiver documentation](https://div0rce.github.io/quiver/)
 
 ## License
 
 Apache-2.0, same as Quiver.
+
+---
+
+Built by Moustafa Nasr · [github.com/div0rce](https://github.com/div0rce) · [linkedin.com/in/mn801](https://www.linkedin.com/in/mn801)
