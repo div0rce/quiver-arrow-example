@@ -22,13 +22,14 @@ Arrow validity bitmap          --(pointer, no copy)--> quiver::BitmapView
   scalar recompute and against the same pipeline in `arrow::compute` (`greater`, `filter`, `sum`)
   before any timing prints.
 - **The real consumer path.** Quiver is pulled with CMake `FetchContent` from a released tag
-  (pinned to v0.7.0), the way a downstream project would use it.
+  (pinned to v0.8.0), the way a downstream project would use it.
 - **No "beats Arrow" claim.** One wall-clock run on one machine is printed as context only.
 
 ## Quick start
 
 Needs CMake 3.28 or newer, a C++23 compiler, and Arrow with its compute library
-(`brew install apache-arrow` / `apt install libarrow-dev`). Quiver is fetched automatically.
+(`brew install apache-arrow` / `apt install libarrow-dev libarrow-compute-dev` from the
+[Arrow apt repository](https://arrow.apache.org/install/)). Quiver is fetched automatically.
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -51,8 +52,10 @@ variance-gated performance record lives in
 
 ## Status
 
-Complete as a single-file example (`src/main.cpp`). It has no CI and has been run on one machine
-(Apple M2). It pins Quiver v0.7.0.
+Complete as a single-file example (`src/main.cpp`). CI builds it on Ubuntu (GCC 13, Arrow from the
+official apt repository) and runs it on every push and pull request; the run fails unless the Quiver
+result matches both the scalar recompute and `arrow::compute`. The timings above are from one
+machine (Apple M2). It pins Quiver v0.8.0.
 
 ## What this proves, and what it does not
 
